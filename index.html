@@ -717,7 +717,8 @@
   }
 
   function initAllViews() {
-    document.getElementById('mode-badge').style.display = IS_PREVIEW ? 'inline-block' : 'none';
+    const modeBadge = document.getElementById('mode-badge');
+    if (modeBadge) modeBadge.style.display = IS_PREVIEW ? 'inline-block' : 'none';
     populatePertemuanSelect();
     renderATP();
     renderAsesmenTab('uh_tulis', document.querySelector('#asesmen-tabs .sub-tab'));
@@ -834,7 +835,38 @@
     updateDashboard();
     showToast('TP, ATP (Taksonomi SOLO), RPP & Modul berhasil diperbarui sesuai CP!');
   };
+  
+  function renderATP() {
+document.getElementById('tbody-atp').innerHTML = state.atp.map((t, i) => <tr> <td><b>#${i+1}</b></td> <td>${t.kode}</td> <td>${t.deskripsi}</td> <td><span class="badge solo-${t.solo}">${t.solo}. ${SOLO_LABELS[t.solo]}</span></td> <td>Pertemuan ${t.pertemuan}</td> </tr>).join('');
 
+const first = state.atp[0];
+if (first) {
+  document.getElementById('modul-preview').innerHTML = `
+    <p><b>Judul Modul:</b> ${first.judul}</p>
+    <p style="margin-top:6px;"><b>Tahap Awal:</b> Asesmen Diagnostik & Pre-Test singkat (5–10 menit).</p>
+    <p style="margin-top:6px;"><b>Inti Praktis:</b> Diskusi terarah, latihan kecepatan jawab soal, dan penugasan draf PPT individu.</p>
+    <p style="margin-top:6px;"><b>Materi Minggu Berikutnya:</b> <span class="badge solo-2">${first.minggu_depan}</span></p>
+  `;
+}
+
+const ctx = document.getElementById('chart-modul');
+if (modulChart) modulChart.destroy();
+modulChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: state.atp.map(t => 'P' + t.pertemuan),
+    datasets: [{
+      label: 'Target Kedalaman SOLO (1–5)',
+      data: state.atp.map(t => t.solo),
+      borderColor: '#2563eb',
+      backgroundColor: 'rgba(37,99,235,0.12)',
+      fill: true,
+      tension: 0.35
+    }]
+  },
+  options: { scales: { y: { min: 0, max: 5, ticks: { stepSize: 1 } } } }
+});
+}
   window.saveBobot = function() {
     state.bobot.lisan = Number(document.getElementById('b-lisan').value) || 0;
     state.bobot.uh = Number(document.getElementById('b-uh').value) || 0;
