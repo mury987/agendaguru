@@ -837,7 +837,15 @@
   };
   
   function renderATP() {
-document.getElementById('tbody-atp').innerHTML = state.atp.map((t, i) => <tr> <td><b>#${i+1}</b></td> <td>${t.kode}</td> <td>${t.deskripsi}</td> <td><span class="badge solo-${t.solo}">${t.solo}. ${SOLO_LABELS[t.solo]}</span></td> <td>Pertemuan ${t.pertemuan}</td> </tr>).join('');
+document.getElementById('tbody-atp').innerHTML = state.atp.map((t, i) => `
+  <tr>
+    <td><b>#${i+1}</b></td>
+    <td>${t.kode}</td>
+    <td>${t.deskripsi}</td>
+    <td><span class="badge solo-${t.solo}">${t.solo}. ${SOLO_LABELS[t.solo]}</span></td>
+    <td>Pertemuan ${t.pertemuan}</td>
+  </tr>
+`).join('');
 
 const first = state.atp[0];
 if (first) {
