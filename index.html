@@ -766,59 +766,74 @@
   }
 
   window.generateSemesterPlan = function() {
-    const mapel = document.getElementById('cp-mapel').value || 'Informatika';
+    const mapel = document.getElementById('cp-mapel').value.trim() || 'Informatika';
     const cp = document.getElementById('cp-desc').value.trim();
     if (!cp) return showToast('Isi deskripsi CP terlebih dahulu.');
-    state.atp = [
-      { id: 'tp1', kode: 'TP-1', deskripsi: `Mengenali konsep awal dan istilah kunci pada ${mapel}`, solo: 1, pertemuan: 1, judul: `Fondasi ${mapel}`, minggu_depan: 'Pemahaman Fakta Tunggal' },
-      { id: 'tp2', kode: 'TP-2', deskripsi: `Menjelaskan satu elemen penting dari CP secara akurat`, solo: 2, pertemuan: 2, judul: 'Konsep Dasar (Unistruktural)', minggu_depan: 'Pengumpulan Multi-Konsep' },
-      { id: 'tp3', kode: 'TP-3', deskripsi: `Mengelompokkan berbagai prosedur dan contoh relevan`, solo: 3, pertemuan: 3, judul: 'Penerapan Multi-Konsep', minggu_depan: 'Analisis Hubungan Sebab-Akibat' },
-      { id: 'tp4', kode: 'TP-4', deskripsi: `Menganalisis keterkaitan antar-konsep dalam studi kasus nyata`, solo: 4, pertemuan: 4, judul: 'Analisis Relasional & UH Tulis', minggu_depan: 'Pembuatan PPT & Presentasi' },
-      { id: 'tp5', kode: 'TP-5', deskripsi: `Menciptakan solusi orisinal dan mempresentasikan lewat PowerPoint individu`, solo: 5, pertemuan: 5, judul: 'Tes Lisan / Presentasi PPT Individu', minggu_depan: 'Refleksi Akhir Semester' }
-    ];
+
+    const lower = cp.toLowerCase();
+    // Deteksi topik spesifik dari teks CP (khususnya Jaringan & Keamanan)
+    const isJaringan = /jaringan|internet|kabel|nirkabel|konektivitas|keamanan/.test(lower);
+
+    if (isJaringan) {
+      state.atp = [
+        {
+          id: 'tp1', kode: 'TP-1',
+          deskripsi: 'Mengidentifikasi istilah dan komponen dasar jaringan komputer lokal (LAN) dan internet baik kabel maupun nirkabel',
+          solo: 1, pertemuan: 1,
+          judul: 'Pengantar Jaringan Lokal & Internet',
+          minggu_depan: 'Media Transmisi Kabel vs Nirkabel'
+        },
+        {
+          id: 'tp2', kode: 'TP-2',
+          deskripsi: 'Menjelaskan fungsi satu perangkat atau media konektivitas jaringan (kabel UTP/fiber atau Wi-Fi/nirkabel) secara tepat',
+          solo: 2, pertemuan: 2,
+          judul: 'Konektivitas Kabel & Nirkabel',
+          minggu_depan: 'Konsep & Ancaman Keamanan Dasar'
+        },
+        {
+          id: 'tp3', kode: 'TP-3',
+          deskripsi: 'Menguraikan berbagai konsep dan langkah konfigurasi keamanan dasar jaringan (password, enkripsi Wi-Fi, MAC filtering, firewall)',
+          solo: 3, pertemuan: 3,
+          judul: 'Konfigurasi Keamanan Dasar Jaringan',
+          minggu_depan: 'Penerapan & Analisis Studi Kasus Jaringan'
+        },
+        {
+          id: 'tp4', kode: 'TP-4',
+          deskripsi: 'Menganalisis hubungan antara celah konektivitas kabel/nirkabel dengan penerapan konfigurasi keamanan yang tepat pada studi kasus nyata',
+          solo: 4, pertemuan: 4,
+          judul: 'Analisis Keamanan Jaringan & UH Tulis (20 Soal)',
+          minggu_depan: 'Pembuatan PowerPoint & Presentasi Individu'
+        },
+        {
+          id: 'tp5', kode: 'TP-5',
+          deskripsi: 'Merancang skema konektivitas & pengamanan jaringan dasar serta mempresentasikannya melalui PowerPoint individu di depan kelas',
+          solo: 5, pertemuan: 5,
+          judul: 'Tes Lisan / Presentasi PPT Individu',
+          minggu_depan: 'Evaluasi & Refleksi Akhir Semester'
+        }
+      ];
+    } else {
+      // Ekstraksi dinamis untuk teks CP mata pelajaran/topik lain
+      const cleanCp = cp.replace(/^peserta didik mampu\s*/i, '').replace(/[.;]+$/, '');
+      const potongan = cleanCp.split(/,| dan | serta /i).map(s => s.trim()).filter(Boolean);
+      const topik1 = potongan[0] || `konsep dasar ${mapel}`;
+      const topik2 = potongan[1] || `penerapan ${mapel}`;
+      const topik3 = potongan[2] || `analisis kasus ${mapel}`;
+
+      state.atp = [
+        { id: 'tp1', kode: 'TP-1', deskripsi: `Mengidentifikasi istilah dan fakta awal terkait ${topik1}`, solo: 1, pertemuan: 1, judul: `Pengantar ${mapel}`, minggu_depan: topik1 },
+        { id: 'tp2', kode: 'TP-2', deskripsi: `Menjelaskan satu konsep inti dari ${topik1} secara tepat`, solo: 2, pertemuan: 2, judul: `Konsep Dasar: ${topik1}`, minggu_depan: topik2 },
+        { id: 'tp3', kode: 'TP-3', deskripsi: `Mengelompokkan prosedur dan penerapan terkait ${topik2}`, solo: 3, pertemuan: 3, judul: `Penerapan: ${topik2}`, minggu_depan: topik3 },
+        { id: 'tp4', kode: 'TP-4', deskripsi: `Menganalisis keterkaitan antara ${topik1} dan ${topik3} dalam studi kasus`, solo: 4, pertemuan: 4, judul: `Analisis & UH Tulis (20 Soal)`, minggu_depan: 'Pembuatan PPT & Presentasi' },
+        { id: 'tp5', kode: 'TP-5', deskripsi: `Merancang solusi terkait ${cleanCp} dan mempresentasikannya lewat PowerPoint individu`, solo: 5, pertemuan: 5, judul: 'Tes Lisan / Presentasi PPT Individu', minggu_depan: 'Refleksi Akhir Semester' }
+      ];
+    }
+
     populatePertemuanSelect();
     renderATP();
     updateDashboard();
-    showToast('TP, ATP (Taksonomi SOLO), RPP & Modul berhasil di-generate!');
+    showToast('TP, ATP (Taksonomi SOLO), RPP & Modul berhasil diperbarui sesuai CP!');
   };
-
-  function renderATP() {
-    document.getElementById('tbody-atp').innerHTML = state.atp.map((t, i) => `
-      <tr>
-        <td><b>#${i+1}</b></td>
-        <td>${t.kode}</td>
-        <td>${t.deskripsi}</td>
-        <td><span class="badge solo-${t.solo}">${t.solo}. ${SOLO_LABELS[t.solo]}</span></td>
-        <td>Pertemuan ${t.pertemuan}</td>
-      </tr>
-    `).join('');
-
-    const first = state.atp[0];
-    document.getElementById('modul-preview').innerHTML = `
-      <p><b>Judul Modul:</b> ${first.judul}</p>
-      <p style="margin-top:6px;"><b>Tahap Awal:</b> Asesmen Diagnostik & Pre-Test singkat (5–10 menit).</p>
-      <p style="margin-top:6px;"><b>Inti Praktis:</b> Diskusi terarah, latihan kecepatan jawab soal, dan penugasan draf PPT individu.</p>
-      <p style="margin-top:6px;"><b>Materi Minggu Berikutnya:</b> <span class="badge solo-2">${first.minggu_depan}</span></p>
-    `;
-
-    const ctx = document.getElementById('chart-modul');
-    if (modulChart) modulChart.destroy();
-    modulChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: state.atp.map(t => 'P' + t.pertemuan),
-        datasets: [{
-          label: 'Target Kedalaman SOLO (1–5)',
-          data: state.atp.map(t => t.solo),
-          borderColor: '#2563eb',
-          backgroundColor: 'rgba(37,99,235,0.12)',
-          fill: true,
-          tension: 0.35
-        }]
-      },
-      options: { scales: { y: { min: 0, max: 5, ticks: { stepSize: 1 } } } }
-    });
-  }
 
   window.saveBobot = function() {
     state.bobot.lisan = Number(document.getElementById('b-lisan').value) || 0;
