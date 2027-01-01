@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Agenda Guru Pro — Taksonomi SOLO</title>
+  <!-- PWA Manifest Data URI -->
+  <link rel="manifest" href="data:application/manifest+json;utf8,%7B%22name%22%3A%22Agenda%20Guru%20Pro%22%2C%22short_name%22%3A%22AgendaGuru%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%232563eb%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%200%20192%20192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2740%27%2520fill%3D%27%25232563eb%27%2F%253E%253Ctext%2520x%3D%2750%2525%27%2520y%3D%2755%2525%27%2520font-size%3D%2784%27%2520text-anchor%3D%27middle%27%2520dominant-baseline%3D%27middle%27%2520fill%3D%27white%27%2520font-family%3D%27sans-serif%27%2520font-weight%3D%27bold%27%253EAG%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-strong: rgba(255, 255, 255, 0.92);
+      --border: rgba(148, 163, 184, 0.28);
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --disp: #0891b2;
+      --disp-soft: #ecfeff;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body {
+      background: radial-gradient(circle at 10% 10%, #e0f2fe 0%, transparent 40%),
+                  radial-gradient(circle at 90% 85%, #eef2ff 0%, transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fullscreen Login Overlay */
+    #login-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 20% 20%, #dbeafe 0%, transparent 45%),
+                  radial-gradient(circle at 80% 80%, #e0e7ff 0%, transparent 45%),
+                  #f8fafc;
+    }
+    .login-card {
+      width: 100%; max-width: 420px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.09);
+    }
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 18px;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
+    }
+    .tabs-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 18px; }
+    .tabs-inline button {
+      border: 0; background: transparent; padding: 9px; border-radius: 9px;
+      font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer; transition: .2s;
+    }
+    .tabs-inline button.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(15,23,42,.08); }
+
+    /* App Layout */
+    #app-shell { display: none; min-height: 100vh; }
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 256px;
+      background: var(--glass-strong); backdrop-filter: blur(16px);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px; display: flex; flex-direction: column; z-index: 40;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; margin-top: 20px; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; border: 0; background: transparent; color: #334155;
+      padding: 11px 14px; border-radius: 12px; font-size: 14px; font-weight: 500;
+      cursor: pointer; text-align: left; transition: .2s;
+    }
+    .nav-btn:hover { background: #f1f5f9; }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+    .user-box {
+      padding: 12px; border-radius: 14px; background: #f8fafc; border: 1px solid var(--border);
+      margin-top: 12px;
+    }
+
+    .main-content { margin-left: 256px; padding: 26px 28px 90px; max-width: 1380px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    .page-header h1 { font-size: 22px; font-weight: 700; }
+    .page-header p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+    /* Bottom Navigation (Mobile) */
+    .bottom-nav {
+      display: none; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(15,23,42,.14);
+      padding: 6px; justify-content: space-around;
+    }
+    .bottom-nav button {
+      border: 0; background: transparent; padding: 8px 6px; border-radius: 12px;
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .bottom-nav button.active { color: var(--primary); background: var(--primary-soft); }
+
+    /* Glass Cards & Forms */
+    .card {
+      background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .stat-card {
+      background: var(--glass); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .stat-val { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    .stat-sub { font-size: 11.5px; color: var(--success); margin-top: 4px; font-weight: 500; }
+
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #cbd5e1; background: rgba(255,255,255,0.9);
+      font-size: 13.5px; color: var(--text); outline: none; transition: .15s;
+    }
+    .input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    .pw-wrap { position: relative; }
+    .pw-wrap .input { padding-right: 40px; }
+    .pw-toggle {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      border: 0; background: transparent; cursor: pointer; font-size: 15px; color: var(--muted);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 10px; border: 0; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: .18s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Tables & Badges */
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+    th { background: #f8fafc; font-weight: 600; color: #475569; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .solo-1 { background: #f1f5f9; color: #475569; }
+    .solo-2 { background: #e0f2fe; color: #0369a1; }
+    .solo-3 { background: #fef3c7; color: #b45309; }
+    .solo-4 { background: #ede9fe; color: #6d28d9; }
+    .solo-5 { background: #dcfce7; color: #15803d; }
+
+    .att-group { display: flex; gap: 4px; }
+    .att-btn {
+      width: 30px; height: 28px; border-radius: 7px; border: 1px solid #cbd5e1;
+      background: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .att-btn.active-H { background: var(--success); color: #fff; border-color: var(--success); }
+    .att-btn.active-D { background: var(--disp); color: #fff; border-color: var(--disp); }
+    .att-btn.active-I { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .att-btn.active-S { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .att-btn.active-A { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .sub-tab {
+      border: 1px solid #cbd5e1; background: #fff; padding: 7px 13px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; color: #475569; cursor: pointer;
+    }
+    .sub-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .toast {
+      position: fixed; top: 18px; right: 18px; z-index: 10000;
+      padding: 12px 18px; border-radius: 12px; background: #0f172a; color: #fff;
+      font-size: 13px; font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,.2);
+      display: none;
+    }
+    .preview-pill {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px;
+      border-radius: 999px; background: #fef3c7; color: #92400e; margin-left: 6px;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main-content { margin-left: 0; padding: 18px 14px 96px; }
+      .bottom-nav { display: flex; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar, .bottom-nav, .no-print { display: none !important; }
+      .main-content { margin-left: 0; padding: 0; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-icon">AG</div>
+      <div>
+        <div style="font-weight:700;font-size:18px;">Agenda Guru Pro <span id="mode-badge" class="preview-pill">PREVIEW</span></div>
+        <div style="font-size:12px;color:var(--muted);">Perencanaan SOLO, Asesmen & Absensi</div>
+      </div>
+    </div>
+
+    <div class="tabs-inline">
+      <button type="button" id="tab-guru" class="active" onclick="switchLoginRole('guru')">Guru (User)</button>
+      <button type="button" id="tab-admin" onclick="switchLoginRole('admin')">Admin (Auth)</button>
+    </div>
+
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="field">
+        <label id="lbl-identity">Username Guru</label>
+        <input type="text" id="login-user" class="input" placeholder="contoh: guru1" required />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="login-pass" class="input" placeholder="••••••••" required />
+          <button type="button" class="pw-toggle" onclick="togglePw('login-pass', this)" title="Lihat password">👁️</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Masuk ke Aplikasi</button>
+      <p id="login-hint" style="font-size:11.5px;color:var(--muted);margin-top:14px;text-align:center;">
+        Mode Preview: Guru (<b>guru1</b> / <b>guru123</b>) • Admin (<b>admin@sekolah.id</b> / <b>admin123</b>)
+      </p>
+    </form>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="app-shell">
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="login-brand" style="margin-bottom:6px;padding:0 6px;">
+      <div class="brand-icon" style="width:38px;height:38px;font-size:15px;">AG</div>
+      <div>
+        <div style="font-weight:700;font-size:15px;">Agenda Guru Pro</div>
+        <div style="font-size:11px;color:var(--muted);">Taksonomi SOLO</div>
+      </div>
+    </div>
+
+    <nav class="nav-list">
+      <button class="nav-btn active" data-view="dashboard" onclick="navigate('dashboard')">📊 Dashboard</button>
+      <button class="nav-btn" data-view="perencanaan" onclick="navigate('perencanaan')">🧭 Perencanaan Semester</button>
+      <button class="nav-btn" data-view="asesmen" onclick="navigate('asesmen')">📝 Bank Asesmen & Bobot</button>
+      <button class="nav-btn" data-view="harian" onclick="navigate('harian')">✅ Pelaksanaan Harian</button>
+      <button class="nav-btn" data-view="laporan" onclick="navigate('laporan')">📑 Pusat Laporan</button>
+      <button class="nav-btn" id="nav-admin" data-view="admin" style="display:none;" onclick="navigate('admin')">👥 Manajemen Pengguna</button>
+    </nav>
+
+    <div class="user-box">
+      <div id="ui-user-name" style="font-weight:600;font-size:13px;">Nama Guru</div>
+      <div id="ui-user-role" style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Guru Mapel</div>
+      <button class="btn btn-outline btn-sm" style="width:100%;" onclick="logout()">Keluar</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- 1. DASHBOARD -->
+    <section id="view-dashboard" class="view-section active">
+      <div class="page-header">
+        <div>
+          <h1>Ringkasan Mengajar</h1>
+          <p id="dash-subtitle">Semester Ganjil • Pemantauan ATP SOLO, Kehadiran (termasuk D = Dispensasi), dan Tes Lisan/PPT</p>
+        </div>
+        <button class="btn btn-primary no-print" onclick="navigate('harian')">+ Isi Agenda Hari Ini</button>
+      </div>
+
+      <div class="grid-4">
+        <div class="stat-card">
+          <div class="stat-label">Total Pertemuan (RPP)</div>
+          <div class="stat-val" id="stat-rpp">0</div>
+          <div class="stat-sub">Terpetakan ke Taksonomi SOLO</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Persentase Hadir (H + D)</div>
+          <div class="stat-val" id="stat-hadir">0%</div>
+          <div class="stat-sub" id="stat-disp-info">Dispensasi tetap dihitung hadir</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Rata-rata Nilai Akhir</div>
+          <div class="stat-val" id="stat-nilai">0</div>
+          <div class="stat-sub">Bobot utama: Tes Lisan/PPT</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Jumlah Siswa Aktif</div>
+          <div class="stat-val" id="stat-siswa">0</div>
+          <div class="stat-sub">Kelas X-1 (Informatika)</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Distribusi Level Berpikir Taksonomi SOLO</h3>
+          <canvas id="chart-solo" height="210"></canvas>
+        </div>
+        <div class="card">
+          <h3>Pratinjau Materi Minggu Berikutnya</h3>
+          <div id="dash-next-materi" style="line-height:1.65;font-size:13.5px;color:#334155;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PERENCANAAN SEMESTER -->
+    <section id="view-perencanaan" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Perencanaan Semester Otomatis</h1>
+          <p>Breakdown CP → Tujuan Pembelajaran (TP) → ATP Taksonomi SOLO → RPP & Modul Ajar</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Input Capaian Pembelajaran (CP)</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label>Mata Pelajaran</label>
+            <input id="cp-mapel" class="input" value="Informatika" />
+          </div>
+          <div class="field">
+            <label>Kelas / Semester</label>
+            <input id="cp-kelas" class="input" value="X-1 / Ganjil" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Deskripsi Capaian Pembelajaran (CP)</label>
+          <textarea id="cp-desc" rows="2" class="input">Peserta didik mampu memahami konsep berpikir komputasional, jaringan komputer dasar, serta keamanan data dan mempresentasikan solusinya secara logis.</textarea>
+        </div>
+        <button class="btn btn-primary" onclick="generateSemesterPlan()">⚡ Generate TP, ATP (SOLO), RPP & Modul</button>
+      </div>
+
+      <div class="card">
+        <h3>Alur Tujuan Pembelajaran (ATP) — Urutan Mudah ke Sulit (Taksonomi SOLO)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Urutan</th><th>Kode TP</th><th>Tujuan Pembelajaran</th><th>Level Taksonomi SOLO</th><th>Pertemuan</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-atp"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Modul Ajar Ringkas & Materi Minggu Berikutnya</h3>
+          <div id="modul-preview" style="font-size:13.5px;line-height:1.65;color:#334155;"></div>
+        </div>
+        <div class="card">
+          <h3>Diagram & Grafik Konsep Modul</h3>
+          <canvas id="chart-modul" height="200"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BANK ASESMEN & BOBOT -->
+    <section id="view-asesmen" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Bank Asesmen & Bobot Nilai</h1>
+          <p>Diagnostik, Pre/Post-Test, Kuis, UH Tulis (20 soal / 4 tipe), Praktik, dan Tes Lisan/PPT</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Pengaturan Bobot Penilaian (Total ideal 100%)</h3>
+        <div class="grid-4">
+          <div class="field">
+            <label>Tes Lisan / PPT (%)</label>
+            <input type="number" id="b-lisan" class="input" value="40" onchange="saveBobot()" />
+          </div>
+          <div class="field">
+            <label>UH Tulis 20 Soal (%)</label>
+            <input type="number" id="b-uh" class="input" value="25" onchange="saveBobot()" />
+          </div>
+          <div class="field">
+            <label>Tes Praktik (%)</label>
+            <input type="number" id="b-praktik" class="input" value="20" onchange="saveBobot()" />
+          </div>
+          <div class="field">
+            <label>Keaktifan & Kuis (%)</label>
+            <input type="number" id="b-aktif" class="input" value="15" onchange="saveBobot()" />
+          </div>
+        </div>
+        <div id="bobot-status" style="font-size:12.5px;color:var(--primary);font-weight:600;">Total Bobot: 100% (Tes Lisan/PPT terbesar)</div>
+      </div>
+
+      <div class="card">
+        <div class="sub-tabs" id="asesmen-tabs">
+          <button class="sub-tab active" onclick="renderAsesmenTab('uh_tulis', this)">UH Tulis (20 Soal)</button>
+          <button class="sub-tab" onclick="renderAsesmenTab('lisan_ppt', this)">Tes Lisan / PPT (Rubrik)</button>
+          <button class="sub-tab" onclick="renderAsesmenTab('diagnostik', this)">Diagnostik</button>
+          <button class="sub-tab" onclick="renderAsesmenTab('pretest', this)">Pre-Test & Post-Test</button>
+          <button class="sub-tab" onclick="renderAsesmenTab('kuis', this)">Kuis & Praktik</button>
+        </div>
+        <div id="asesmen-content"></div>
+      </div>
+    </section>
+
+    <!-- 4. PELAKSANAAN HARIAN -->
+    <section id="view-harian" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Pelaksanaan Harian (Satu Layar)</h1>
+          <p>Isi Absensi (H, D=Dispensasi, I, S, A), Keaktifan, Kecepatan Jawab, dan Refleksi Pertemuan</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="select-pertemuan" class="input" style="width:auto;" onchange="renderHarian()"></select>
+          <button class="btn btn-success" onclick="simpanHarian()">💾 Simpan Data</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h3>Absensi & Nilai Kemampuan Belajar Siswa</h3>
+          <span class="badge solo-2">Status D (Dispensasi) = Terhitung Hadir (fisik di luar kelas atas izin resmi)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Siswa</th>
+                <th>Absensi (H/D/I/S/A)</th>
+                <th>No. Surat / Ket. D</th>
+                <th>Keaktifan</th>
+                <th>Cepat Jawab</th>
+                <th>UH Tulis</th>
+                <th>Praktik</th>
+                <th>Lisan/PPT</th>
+                <th>Level SOLO</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-harian"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Refleksi Pertemuan</h3>
+        <textarea id="refleksi-input" rows="3" class="input" placeholder="Tulis catatan jalannya KBM, kendala pemahaman siswa, dan tindak lanjut pertemuan berikutnya..."></textarea>
+      </div>
+    </section>
+
+    <!-- 5. PUSAT LAPORAN -->
+    <section id="view-laporan" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Pusat Laporan & Rekapitulasi</h1>
+          <p>Laporan Per Pertemuan, Bulanan, dan Satu Semester (H + D = Hadir)</p>
+        </div>
+        <button class="btn btn-outline no-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+      </div>
+
+      <div class="card">
+        <div class="sub-tabs">
+          <button class="sub-tab active" onclick="renderLaporan('pertemuan', this)">Per Pertemuan</button>
+          <button class="sub-tab" onclick="renderLaporan('bulanan', this)">Rekap Bulanan</button>
+          <button class="sub-tab" onclick="renderLaporan('semester', this)">Rekap 1 Semester</button>
+        </div>
+        <div id="laporan-container"></div>
+      </div>
+    </section>
+
+    <!-- 6. MANAJEMEN PENGGUNA (ADMIN) -->
+    <section id="view-admin" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Manajemen Pengguna (Khusus Admin)</h1>
+          <p>Kelola akun Guru/User pada tabel <code>app_users</code> Supabase</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Tambah Akun Guru Baru</h3>
+        <div class="grid-4">
+          <input id="new-u-user" class="input" placeholder="Username" />
+          <input id="new-u-pass" class="input" placeholder="Password" />
+          <input id="new-u-nama" class="input" placeholder="Nama Lengkap" />
+          <button class="btn btn-primary" onclick="addGuru()">+ Tambah Guru</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Username</th><th>Nama Lengkap</th><th>Role</th><th>Mapel</th><th>Status</th></tr></thead>
+            <tbody id="tbody-users"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="active" data-view="dashboard" onclick="navigate('dashboard')"><span>📊</span>Home</button>
+    <button data-view="perencanaan" onclick="navigate('perencanaan')"><span>🧭</span>ATP</button>
+    <button data-view="asesmen" onclick="navigate('asesmen')"><span>📝</span>Soal</button>
+    <button data-view="harian" onclick="navigate('harian')"><span>✅</span>Harian</button>
+    <button data-view="laporan" onclick="navigate('laporan')"><span>📑</span>Laporan</button>
+  </nav>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+  // KONFIGURASI APLIKASI
+  const IS_PREVIEW = true; // Set false JIKA SUDAH TERHUBUNG KE SUPABASE
+  const SUPABASE_URL = "URL_SUPABASE_ANDA";
+  const SUPABASE_ANON_KEY = "ANON_KEY_ANDA";
+
+  const supabase = (!IS_PREVIEW && SUPABASE_URL.startsWith('http'))
+    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+  // Service Worker PWA Dinamis (1 File)
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+      self.addEventListener('install', e => self.skipWaiting());
+      self.addEventListener('activate', e => self.clients.claim());
+      self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => new Response('Offline'))));
+    `;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+  }
+
+  const SOLO_LABELS = {
+    1: 'Prastruktural',
+    2: 'Unistruktural',
+    3: 'Multistruktural',
+    4: 'Relasional',
+    5: 'Abstrak Diperluas'
+  };
+
+  // STATE DATA (Digunakan langsung saat IS_PREVIEW = true atau cache lokal)
+  const state = {
+    roleLogin: 'guru',
+    currentUser: null,
+    bobot: { lisan: 40, uh: 25, praktik: 20, aktif: 15 },
+    users: [
+      { id: 'u1', username: 'guru1', password: 'guru123', nama_lengkap: 'Rizqa Mury Ma’ruf, S.Pd.', role: 'guru', mapel_ampu: 'Informatika', status_aktif: true }
+    ],
+    siswa: [
+      { id: 's1', nis: '2026001', nama: 'Aulia Rahma', kelas: 'X-1' },
+      { id: 's2', nis: '2026002', nama: 'Budi Santoso', kelas: 'X-1' },
+      { id: 's3', nis: '2026003', nama: 'Citra Lestari', kelas: 'X-1' },
+      { id: 's4', nis: '2026004', nama: 'Dimas Pratama', kelas: 'X-1' },
+      { id: 's5', nis: '2026005', nama: 'Eka Putri', kelas: 'X-1' }
+    ],
+    atp: [
+      { id: 'tp1', kode: 'TP-1', deskripsi: 'Mengidentifikasi istilah dasar berpikir komputasional', solo: 1, pertemuan: 1, judul: 'Pengantar Berpikir Komputasional', minggu_depan: 'Dekomposisi Masalah Sehari-hari' },
+      { id: 'tp2', kode: 'TP-2', deskripsi: 'Menjelaskan satu pilar utama (dekomposisi) secara tepat', solo: 2, pertemuan: 2, judul: 'Dekomposisi Masalah', minggu_depan: 'Pengenalan Pola & Abstraksi' },
+      { id: 'tp3', kode: 'TP-3', deskripsi: 'Menguraikan beberapa konsep jaringan dan keamanan data secara terpisah', solo: 3, pertemuan: 3, judul: 'Pola, Abstraksi & Jaringan Dasar', minggu_depan: 'Analisis Studi Kasus Keamanan Data' },
+      { id: 'tp4', kode: 'TP-4', deskripsi: 'Menghubungkan ancaman siber dengan penerapan kontrol keamanan', solo: 4, pertemuan: 4, judul: 'Integrasi Keamanan & Algoritma', minggu_depan: 'Pembuatan PPT & Presentasi Individu' },
+      { id: 'tp5', kode: 'TP-5', deskripsi: 'Merancang solusi orisinal dan mempresentasikan lewat PowerPoint individu', solo: 5, pertemuan: 5, judul: 'Tes Lisan & Presentasi PPT Individu', minggu_depan: 'Evaluasi Akhir Semester' }
+    ],
+    absensi: {
+      1: {
+        s1: { status: 'H', ket: '' }, s2: { status: 'H', ket: '' },
+        s3: { status: 'D', ket: 'ST/012/2027 (Lomba)' }, s4: { status: 'I', ket: '' }, s5: { status: 'H', ket: '' }
+      }
+    },
+    nilai: {
+      1: {
+        s1: { aktif: 88, cepat: 85, uh: 84, praktik: 86, lisan: 90, solo: 4 },
+        s2: { aktif: 78, cepat: 75, uh: 76, praktik: 80, lisan: 82, solo: 3 },
+        s3: { aktif: 90, cepat: 88, uh: 88, praktik: 90, lisan: 94, solo: 5 },
+        s4: { aktif: 70, cepat: 72, uh: 74, praktik: 75, lisan: 78, solo: 2 },
+        s5: { aktif: 84, cepat: 82, uh: 80, praktik: 84, lisan: 86, solo: 4 }
+      }
+    },
+    refleksi: {
+      1: 'Mayoritas siswa aktif berdiskusi. Citra Lestari izin Dispensasi (D) mewakili sekolah namun tetap terhitung hadir. Pertemuan berikutnya fokus pada dekomposisi.'
+    }
+  };
+
+  let soloChart = null;
+  let modulChart = null;
+
+  // AUTO SETUP DATABASE (Hanya berjalan jika IS_PREVIEW = false)
+  async function autoSetupDatabase() {
+    if (IS_PREVIEW || !supabase) return;
+    try {
+      const { data, error } = await supabase.from('app_users').select('id').limit(1);
+      if (!error && (!data || data.length === 0)) {
+        await supabase.from('app_users').insert([
+          { username: 'guru1', password: 'guru123', nama_lengkap: 'Guru Demo', role: 'guru', mapel_ampu: 'Informatika', status_aktif: true }
+        ]);
+      }
+    } catch (e) {
+      console.warn('Auto setup skip:', e.message);
+    }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 2800);
+  }
+
+  window.togglePw = function(id, btn) {
+    const inp = document.getElementById(id);
+    if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+    else { inp.type = 'password'; btn.textContent = '👁️'; }
+  };
+
+  window.switchLoginRole = function(role) {
+    state.roleLogin = role;
+    document.getElementById('tab-guru').classList.toggle('active', role === 'guru');
+    document.getElementById('tab-admin').classList.toggle('active', role === 'admin');
+    document.getElementById('lbl-identity').textContent = role === 'admin' ? 'Email Admin (Supabase Auth)' : 'Username Guru';
+    document.getElementById('login-user').placeholder = role === 'admin' ? 'admin@sekolah.id' : 'guru1';
+  };
+
+  window.handleLogin = async function(e) {
+    e.preventDefault();
+    const u = document.getElementById('login-user').value.trim();
+    const p = document.getElementById('login-pass').value.trim();
+
+    if (IS_PREVIEW) {
+      if (state.roleLogin === 'admin') {
+        state.currentUser = { nama_lengkap: 'Administrator Sekolah', role: 'admin', mapel_ampu: 'Manajemen' };
+      } else {
+        const found = state.users.find(x => x.username === u && x.password === p);
+        if (!found) return showToast('Username atau password guru salah (demo: guru1 / guru123)');
+        state.currentUser = found;
+      }
+    } else {
+      await autoSetupDatabase();
+      if (state.roleLogin === 'admin') {
+        const { data, error } = await supabase.auth.signInWithPassword({ email: u, password: p });
+        if (error) return showToast('Login Admin gagal: ' + error.message);
+        state.currentUser = { nama_lengkap: data.user.email, role: 'admin', mapel_ampu: 'Admin' };
+      } else {
+        const { data, error } = await supabase
+          .from('app_users')
+          .select('*')
+          .eq('username', u)
+          .eq('password', p)
+          .eq('status_aktif', true)
+          .maybeSingle();
+        if (error || !data) return showToast('Username/password guru tidak ditemukan.');
+        state.currentUser = data;
+      }
+    }
+
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-shell').style.display = 'block';
+    document.getElementById('ui-user-name').textContent = state.currentUser.nama_lengkap;
+    document.getElementById('ui-user-role').textContent = state.currentUser.role === 'admin' ? 'Administrator' : 'Guru • ' + state.currentUser.mapel_ampu;
+    document.getElementById('nav-admin').style.display = state.currentUser.role === 'admin' ? 'flex' : 'none';
+    initAllViews();
+  };
+
+  window.logout = async function() {
+    if (!IS_PREVIEW && supabase && state.currentUser?.role === 'admin') {
+      await supabase.auth.signOut();
+    }
+    state.currentUser = null;
+    document.getElementById('app-shell').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  };
+
+  window.navigate = function(view) {
+    document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+    document.querySelectorAll('.nav-btn, .bottom-nav button').forEach(b => {
+      b.classList.toggle('active', b.dataset.view === view);
+    });
+    if (view === 'dashboard') updateDashboard();
+    if (view === 'laporan') renderLaporan('pertemuan', document.querySelector('#view-laporan .sub-tab'));
+  };
+
+  function calcNilaiAkhir(n) {
+    const b = state.bobot;
+    const total = b.lisan + b.uh + b.praktik + b.aktif || 100;
+    const avgAktif = ((n.aktif || 0) + (n.cepat || 0)) / 2;
+    return (((n.lisan || 0) * b.lisan) + ((n.uh || 0) * b.uh) + ((n.praktik || 0) * b.praktik) + (avgAktif * b.aktif)) / total;
+  }
+
+  function initAllViews() {
+    document.getElementById('mode-badge').style.display = IS_PREVIEW ? 'inline-block' : 'none';
+    populatePertemuanSelect();
+    renderATP();
+    renderAsesmenTab('uh_tulis', document.querySelector('#asesmen-tabs .sub-tab'));
+    renderHarian();
+    renderUsers();
+    updateDashboard();
+    renderLaporan('pertemuan', document.querySelector('#view-laporan .sub-tab'));
+  }
+
+  function updateDashboard() {
+    document.getElementById('stat-rpp').textContent = state.atp.length;
+    document.getElementById('stat-siswa').textContent = state.siswa.length;
+
+    const absP1 = state.absensi[1] || {};
+    let total = 0, hadirCount = 0, dispCount = 0;
+    Object.values(absP1).forEach(a => {
+      total++;
+      if (a.status === 'H' || a.status === 'D') hadirCount++;
+      if (a.status === 'D') dispCount++;
+    });
+    const pct = total ? Math.round((hadirCount / total) * 100) : 0;
+    document.getElementById('stat-hadir').textContent = pct + '%';
+    document.getElementById('stat-disp-info').textContent = `${dispCount} siswa Dispensasi (D) terhitung hadir`;
+
+    const nilP1 = Object.values(state.nilai[1] || {});
+    const avg = nilP1.length ? (nilP1.reduce((acc, n) => acc + calcNilaiAkhir(n), 0) / nilP1.length).toFixed(1) : 0;
+    document.getElementById('stat-nilai').textContent = avg;
+
+    const next = state.atp[0]?.minggu_depan || 'Dekomposisi Masalah';
+    document.getElementById('dash-next-materi').innerHTML = `
+      <p><strong>Pertemuan Berikutnya:</strong> ${next}</p>
+      <p style="margin-top:8px;">Fokus utama pada peningkatan level berpikir <b>Unistruktural → Multistruktural</b> dengan latihan soal cepat serta persiapan topik PowerPoint individu.</p>
+    `;
+
+    const counts = [1,2,3,4,5].map(lvl => state.atp.filter(x => x.solo === lvl).length);
+    const ctx = document.getElementById('chart-solo');
+    if (soloChart) soloChart.destroy();
+    soloChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Prastruktural','Unistruktural','Multistruktural','Relasional','Abstrak Diperluas'],
+        datasets: [{ label: 'Jumlah TP', data: counts, backgroundColor: ['#94a3b8','#38bdf8','#fbbf24','#8b5cf6','#10b981'], borderRadius: 8 }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+  }
+
+  window.generateSemesterPlan = function() {
+    const mapel = document.getElementById('cp-mapel').value || 'Informatika';
+    const cp = document.getElementById('cp-desc').value.trim();
+    if (!cp) return showToast('Isi deskripsi CP terlebih dahulu.');
+    state.atp = [
+      { id: 'tp1', kode: 'TP-1', deskripsi: `Mengenali konsep awal dan istilah kunci pada ${mapel}`, solo: 1, pertemuan: 1, judul: `Fondasi ${mapel}`, minggu_depan: 'Pemahaman Fakta Tunggal' },
+      { id: 'tp2', kode: 'TP-2', deskripsi: `Menjelaskan satu elemen penting dari CP secara akurat`, solo: 2, pertemuan: 2, judul: 'Konsep Dasar (Unistruktural)', minggu_depan: 'Pengumpulan Multi-Konsep' },
+      { id: 'tp3', kode: 'TP-3', deskripsi: `Mengelompokkan berbagai prosedur dan contoh relevan`, solo: 3, pertemuan: 3, judul: 'Penerapan Multi-Konsep', minggu_depan: 'Analisis Hubungan Sebab-Akibat' },
+      { id: 'tp4', kode: 'TP-4', deskripsi: `Menganalisis keterkaitan antar-konsep dalam studi kasus nyata`, solo: 4, pertemuan: 4, judul: 'Analisis Relasional & UH Tulis', minggu_depan: 'Pembuatan PPT & Presentasi' },
+      { id: 'tp5', kode: 'TP-5', deskripsi: `Menciptakan solusi orisinal dan mempresentasikan lewat PowerPoint individu`, solo: 5, pertemuan: 5, judul: 'Tes Lisan / Presentasi PPT Individu', minggu_depan: 'Refleksi Akhir Semester' }
+    ];
+    populatePertemuanSelect();
+    renderATP();
+    updateDashboard();
+    showToast('TP, ATP (Taksonomi SOLO), RPP & Modul berhasil di-generate!');
+  };
+
+  function renderATP() {
+    document.getElementById('tbody-atp').innerHTML = state.atp.map((t, i) => `
+      <tr>
+        <td><b>#${i+1}</b></td>
+        <td>${t.kode}</td>
+        <td>${t.deskripsi}</td>
+        <td><span class="badge solo-${t.solo}">${t.solo}. ${SOLO_LABELS[t.solo]}</span></td>
+        <td>Pertemuan ${t.pertemuan}</td>
+      </tr>
+    `).join('');
+
+    const first = state.atp[0];
+    document.getElementById('modul-preview').innerHTML = `
+      <p><b>Judul Modul:</b> ${first.judul}</p>
+      <p style="margin-top:6px;"><b>Tahap Awal:</b> Asesmen Diagnostik & Pre-Test singkat (5–10 menit).</p>
+      <p style="margin-top:6px;"><b>Inti Praktis:</b> Diskusi terarah, latihan kecepatan jawab soal, dan penugasan draf PPT individu.</p>
+      <p style="margin-top:6px;"><b>Materi Minggu Berikutnya:</b> <span class="badge solo-2">${first.minggu_depan}</span></p>
+    `;
+
+    const ctx = document.getElementById('chart-modul');
+    if (modulChart) modulChart.destroy();
+    modulChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: state.atp.map(t => 'P' + t.pertemuan),
+        datasets: [{
+          label: 'Target Kedalaman SOLO (1–5)',
+          data: state.atp.map(t => t.solo),
+          borderColor: '#2563eb',
+          backgroundColor: 'rgba(37,99,235,0.12)',
+          fill: true,
+          tension: 0.35
+        }]
+      },
+      options: { scales: { y: { min: 0, max: 5, ticks: { stepSize: 1 } } } }
+    });
+  }
+
+  window.saveBobot = function() {
+    state.bobot.lisan = Number(document.getElementById('b-lisan').value) || 0;
+    state.bobot.uh = Number(document.getElementById('b-uh').value) || 0;
+    state.bobot.praktik = Number(document.getElementById('b-praktik').value) || 0;
+    state.bobot.aktif = Number(document.getElementById('b-aktif').value) || 0;
+    const sum = state.bobot.lisan + state.bobot.uh + state.bobot.praktik + state.bobot.aktif;
+    document.getElementById('bobot-status').textContent = `Total Bobot: ${sum}% ${sum === 100 ? '(Ideal)' : '(Sesuaikan agar 100%)'}`;
+    updateDashboard();
+  };
+
+  window.renderAsesmenTab = function(tab, btn) {
+    if (btn) {
+      document.querySelectorAll('#asesmen-tabs .sub-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    const el = document.getElementById('asesmen-content');
+    if (tab === 'uh_tulis') {
+      const items = [
+        ...Array.from({length:5}, (_,i) => ({ no: i+1, tipe: 'Pilihan Ganda', level: 2, soal: `Contoh soal Pilihan Ganda #${i+1}: Pilih satu jawaban paling tepat terkait konsep dasar materi.` })),
+        ...Array.from({length:5}, (_,i) => ({ no: i+6, tipe: 'PG Kompleks', level: 3, soal: `Contoh soal Pilihan Ganda Kompleks #${i+1}: Pilih lebih dari satu pernyataan yang benar.` })),
+        ...Array.from({length:5}, (_,i) => ({ no: i+11, tipe: 'Benar - Salah', level: 3, soal: `Pernyataan #${i+1}: Tentukan apakah pernyataan konsep berikut Benar atau Salah.` })),
+        ...Array.from({length:5}, (_,i) => ({ no: i+16, tipe: 'Menjodohkan', level: 4, soal: `Pasangan #${i+1}: Jodohkan istilah di Kolom A dengan definisi/penerapan di Kolom B.` }))
+      ];
+      el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>No</th><th>Tipe Soal</th><th>SOLO</th><th>Redaksi Soal (Total 20 Soal)</th></tr></thead><tbody>${
+        items.map(q => `<tr><td>${q.no}</td><td><b>${q.tipe}</b></td><td><span class="badge solo-${q.level}">${SOLO_LABELS[q.level]}</span></td><td>${q.soal}</td></tr>`).join('')
+      }</tbody></table></div>`;
+    } else if (tab === 'lisan_ppt') {
+      el.innerHTML = `
+        <p style="font-size:13.5px;margin-bottom:12px;"><b>Tes Lisan & Presentasi PPT Individu</b> memegang bobot terbesar (default <b>${state.bobot.lisan}%</b>) untuk mengukur pemahaman mendalam hingga level <b>Abstrak Diperluas</b>.</p>
+        <div class="table-wrap"><table><thead><tr><th>Kriteria Rubrik</th><th>Skor 1–2 (Awal)</th><th>Skor 3 (Menengah)</th><th>Skor 4 (Mahir / Abstrak Diperluas)</th></tr></thead>
+        <tbody>
+          <tr><td><b>Penguasaan Materi</b></td><td>Membaca teks slide</td><td>Menjelaskan inti konsep</td><td>Menjawab pertanyaan kritis & memberi contoh baru</td></tr>
+          <tr><td><b>Kualitas PowerPoint</b></td><td>Terlalu banyak teks</td><td>Terstruktur rapi</td><td>Visual, diagram/grafik jelas & orisinal</td></tr>
+          <tr><td><b>Komunikasi Lisan</b></td><td>Suara pelan / ragu</td><td>Cukup jelas & runtut</td><td>Percaya diri, interaktif & argumentatif</td></tr>
+        </tbody></table></div>`;
+    } else if (tab === 'diagnostik') {
+      el.innerHTML = `<p style="font-size:13.5px;line-height:1.7;"><b>Asesmen Diagnostik Awal:</b> 5 pertanyaan singkat untuk memetakan gaya belajar siswa dan mendeteksi miskonsepsi awal (level <i>Prastruktural</i>).</p>`;
+    } else if (tab === 'pretest') {
+      el.innerHTML = `<p style="font-size:13.5px;line-height:1.7;"><b>Pre-Test & Post-Test:</b> Membandingkan skor sebelum dan sesudah penyampaian modul ajar untuk mengukur pertumbuhan berpikir siswa (<i>growth progress</i>).</p>`;
+    } else {
+      el.innerHTML = `<p style="font-size:13.5px;line-height:1.7;"><b>Kuis Cepat & Tes Praktik:</b> Mengukur kecepatan menjawab soal di kelas serta keterampilan teknis secara langsung.</p>`;
+    }
+  };
+
+  function populatePertemuanSelect() {
+    document.getElementById('select-pertemuan').innerHTML = state.atp.map(t =>
+      `<option value="${t.pertemuan}">Pertemuan ${t.pertemuan} — ${t.judul}</option>`
+    ).join('');
+  }
+
+  window.renderHarian = function() {
+    const p = Number(document.getElementById('select-pertemuan').value) || 1;
+    if (!state.absensi[p]) state.absensi[p] = {};
+    if (!state.nilai[p]) state.nilai[p] = {};
+
+    document.getElementById('tbody-harian').innerHTML = state.siswa.map(s => {
+      const a = state.absensi[p][s.id] || { status: 'H', ket: '' };
+      const n = state.nilai[p][s.id] || { aktif: 80, cepat: 80, uh: 80, praktik: 80, lisan: 80, solo: 3 };
+      const btns = ['H','D','I','S','A'].map(st =>
+        `<button type="button" class="att-btn ${a.status === st ? 'active-' + st : ''}" onclick="setAbsensi(${p},'${s.id}','${st}')">${st}</button>`
+      ).join('');
+      return `
+        <tr>
+          <td><b>${s.nama}</b><br/><span style="font-size:11px;color:var(--muted);">${s.nis}</span></td>
+          <td><div class="att-group">${btns}</div></td>
+          <td><input class="input" style="padding:5px 8px;min-width:130px;" placeholder="No. surat jika D" value="${a.ket || ''}" onchange="setKet(${p},'${s.id}',this.value)" /></td>
+          <td><input type="number" class="input" style="width:62px;padding:5px;" value="${n.aktif}" onchange="setNil(${p},'${s.id}','aktif',this.value)" /></td>
+          <td><input type="number" class="input" style="width:62px;padding:5px;" value="${n.cepat}" onchange="setNil(${p},'${s.id}','cepat',this.value)" /></td>
+          <td><input type="number" class="input" style="width:62px;padding:5px;" value="${n.uh}" onchange="setNil(${p},'${s.id}','uh',this.value)" /></td>
+          <td><input type="number" class="input" style="width:62px;padding:5px;" value="${n.praktik}" onchange="setNil(${p},'${s.id}','praktik',this.value)" /></td>
+          <td><input type="number" class="input" style="width:62px;padding:5px;" value="${n.lisan}" onchange="setNil(${p},'${s.id}','lisan',this.value)" /></td>
+          <td><select class="input" style="width:120px;padding:5px;" onchange="setNil(${p},'${s.id}','solo',this.value)">
+            ${[1,2,3,4,5].map(l => `<option value="${l}" ${Number(n.solo)===l?'selected':''}>${l}. ${SOLO_LABELS[l]}</option>`).join('')}
+          </select></td>
+        </tr>
+      `;
+    }).join('');
+    document.getElementById('refleksi-input').value = state.refleksi[p] || '';
+  };
+
+  window.setAbsensi = function(p, sid, st) {
+    if (!state.absensi[p][sid]) state.absensi[p][sid] = { status: st, ket: '' };
+    state.absensi[p][sid].status = st;
+    renderHarian();
+  };
+  window.setKet = function(p, sid, val) {
+    if (!state.absensi[p][sid]) state.absensi[p][sid] = { status: 'H', ket: val };
+    state.absensi[p][sid].ket = val;
+  };
+  window.setNil = function(p, sid, key, val) {
+    if (!state.nilai[p][sid]) state.nilai[p][sid] = { aktif:80,cepat:80,uh:80,praktik:80,lisan:80,solo:3 };
+    state.nilai[p][sid][key] = Number(val) || 0;
+  };
+  window.simpanHarian = function() {
+    const p = Number(document.getElementById('select-pertemuan').value) || 1;
+    state.refleksi[p] = document.getElementById('refleksi-input').value;
+    updateDashboard();
+    showToast('Data Absensi (termasuk D = Hadir), Nilai & Refleksi tersimpan!');
+  };
+
+  window.renderLaporan = function(mode, btn) {
+    if (btn) {
+      document.querySelectorAll('#view-laporan .sub-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    const p = 1;
+    const rows = state.siswa.map(s => {
+      const a = state.absensi[p]?.[s.id] || { status: 'H', ket: '' };
+      const n = state.nilai[p]?.[s.id] || { aktif:80,cepat:80,uh:80,praktik:80,lisan:80,solo:3 };
+      const terhitung = (a.status === 'H' || a.status === 'D') ? 'Ya (Hadir)' : 'Tidak';
+      const akhir = calcNilaiAkhir(n).toFixed(1);
+      return `<tr>
+        <td><b>${s.nama}</b></td>
+        <td><span class="badge ${a.status==='D'?'solo-2':a.status==='H'?'solo-5':'solo-3'}">${a.status}</span> ${a.ket ? `<span style="font-size:11px;color:var(--muted);">(${a.ket})</span>` : ''}</td>
+        <td>${terhitung}</td>
+        <td>${n.lisan}</td>
+        <td><b>${akhir}</b></td>
+        <td><span class="badge solo-${n.solo}">${SOLO_LABELS[n.solo]}</span></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('laporan-container').innerHTML = `
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+        Menampilkan <b>Rekap ${mode === 'pertemuan' ? 'Per Pertemuan' : mode === 'bulanan' ? 'Bulanan' : '1 Semester'}</b> • Status <b>D (Dispensasi)</b> dihitung hadir.
+      </p>
+      <div class="table-wrap"><table><thead><tr><th>Nama Siswa</th><th>Status Absensi</th><th>Terhitung Hadir</th><th>Lisan/PPT</th><th>Nilai Akhir</th><th>Level SOLO</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div style="margin-top:12px;font-size:13px;background:#f8fafc;padding:12px;border-radius:10px;border:1px solid var(--border);">
+        <b>Refleksi Guru:</b> ${state.refleksi[1] || '-'}
+      </div>`;
+  };
+
+  function renderUsers() {
+    document.getElementById('tbody-users').innerHTML = state.users.map(u =>
+      `<tr><td><b>${u.username}</b></td><td>${u.nama_lengkap}</td><td>${u.role}</td><td>${u.mapel_ampu}</td><td><span class="badge solo-5">${u.status_aktif?'Aktif':'Nonaktif'}</span></td></tr>`
+    ).join('');
+  }
+  window.addGuru = function() {
+    const username = document.getElementById('new-u-user').value.trim();
+    const password = document.getElementById('new-u-pass').value.trim();
+    const nama_lengkap = document.getElementById('new-u-nama').value.trim();
+    if (!username || !password || !nama_lengkap) return showToast('Lengkapi semua kolom akun guru.');
+    state.users.push({ id: 'u' + Date.now(), username, password, nama_lengkap, role: 'guru', mapel_ampu: 'Umum', status_aktif: true });
+    renderUsers();
+    showToast('Akun guru ditambahkan.');
+  };
+</script>
+</body>
+</html>
